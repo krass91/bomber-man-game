@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BomberMan - Игра</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        
+        h1 {
+            color: #fff;
+            text-shadow: 0 0 20px #ff6b35, 0 0 40px #ff6b35;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            letter-spacing: 5px;
+        }
+        
+        #gameContainer {
+            position: relative;
+            background: #2d2d44;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.3), inset 0 0 50px rgba(0, 0, 0, 0.3);
+        }
+        
+        #gameCanvas {
+            display: block;
+            border-radius: 10px;
+            border: 3px solid #ff6b35;
+        }
+        
+        #ui {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+            color: #fff;
+            font-size: 1.2em;
+        }
+        
+        .stat {
+            background: rgba(255, 107, 53, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #ff6b35;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.8em;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ff6b35;
+        }
+        
+        #controls {
+            margin-top: 20px;
+            color: #888;
+            text-align: center;
+        }
+        
+        #controls span {
+            display: inline-block;
+            background: #333;
+            padding: 5px 15px;
+            border-radius: 5px;
+            margin: 5px;
+        }
+        
+        #gameOver, #winScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            border-radius: 15px;
+        }
+        
+        #gameOver h2, #winScreen h2 {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        
+        #gameOver h2 {
+            color: #ff4444;
+            text-shadow: 0 0 20px #ff4444;
+        }
+        
+        #winScreen h2 {
+            color: #44ff44;
+            text-shadow: 0 0 20px #44ff44;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.5);
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            border-radius: 15px;
+        }
+        
+        #startScreen h2 {
+            font-size: 2.5em;
+            color: #ff6b35;
+            text-shadow: 0 0 30px #ff6b35;
+            margin-bottom: 30px;
+        }
+        
+        #startScreen p {
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>💣 BOMBERMAN 💣</h1>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="585" height="455"></canvas>
+        
+        <div id="startScreen">
+            <h2>💣 BOMBERMAN 💣</h2>
+            <p>🎮 Стрелки за движение</p>
+            <p>💣 Пробел за бомба</p>
+            <p>👾 Унищожи всички врагове!</p>
+            <button class="btn" onclick="startGame()">🚀 СТАРТ</button>
+        </div>
+        
+        <div id="gameOver">
+            <h2>GAME OVER</h2>
+            <p>Твой резултат: <span id="finalScore">0</span></p>
+            <button class="btn" onclick="restartGame()">🔄 ОТНОВО</button>
+        </div>
+        
+        <div id="winScreen">
+            <h2>🎉 ПОБЕДА! 🎉</h2>
+            <p>Ти победи всички врагове!</p>
+            <button class="btn" onclick="restartGame()">🔄 ПАК</button>
+        </div>
+    </div>
+    
+    <div id="ui">
+        <div class="stat">
+            <div class="stat-label">💥 Резултат</div>
+            <div class="stat-value" id="score">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">❤️ Живот</div>
+            <div class="stat-value" id="lives">3</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">💣 Бомби</div>
+            <div class="stat-value" id="bombCount">1</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">👾 Врагове</div>
+            <div class="stat-value" id="enemies">0</div>
+        </div>
+    </div>
+    
+    <div id="controls">
+        <span>⬆️⬇️⬅️➡️ Движение</span>
+        <span>ПРОБЕЛ 💣 Бомба</span>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game constants
+        const TILE_SIZE = 65;
+        const COLS = 9;
+        const ROWS = 7;
+        const PLAYER_SPEED = 4;
+        const BOMB_TIMER = 2000;
+        const EXPLOSION_DURATION = 500;
+        const ENEMY_SPEED = 1.5;
+        
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let maxBombs = 1;
+        let bombRange = 2;
+        let currentBombs = 0;
+        let enemies = [];
+        let bombs = [];
+        let explosions = [];
+        let powerups = [];
+        let gameMap = [];
+        
+        // Player
+        let player = {
+            x: TILE_SIZE,
+            y: TILE_SIZE,
+            width: 45,
+            height: 45,
+            speed: PLAYER_SPEED,
+            vx: 0,
+            vy: 0
+        };
+        
+        // Map: 0 = empty, 1 = wall, 2 = breakable
+        const WALL = 1;
+        const BREAKABLE = 2;
+        
+        // Initialize map
+        function initMap() {
+            gameMap = [];
+            for (let row = 0; row < ROWS; row++) {
+                gameMap[row] = [];
+                for (let col = 0; col < COLS; col++) {
+                    // Border walls
+                    if (row === 0 || row === ROWS - 1 || col === 0 || col === COLS - 1) {
+                        gameMap[row][col] = WALL;
+                    }
+                    // Fixed internal walls (every other tile)
+                    else if (row % 2 === 0 && col % 2 === 0) {
+                        gameMap[row][col] = WALL;
+                    }
+                    // Breakable walls (random, but not near player start)
+                    else if (Math.random() < 0.6 && (row > 2 || col > 2)) {
+                        gameMap[row][col] = BREAKABLE;
+                    }
+                    else {
+                        gameMap[row][col] = 0;
+                    }
+                }
+            }
+        }
+        
+        // Initialize enemies
+        function initEnemies() {
+            enemies = [];
+            const enemyPositions = [
+                { col: COLS - 2, row: ROWS - 2 },
+                { col: COLS - 2, row: 1 },
+                { col: 1, row: ROWS - 2 }
+            ];
+            
+            enemyPositions.forEach(pos => {
+                enemies.push({
+                    x: pos.col * TILE_SIZE + 10,
+                    y: pos.row * TILE_SIZE + 10,
+                    width: 45,
+                    height: 45,
+                    vx: Math.random() > 0.5 ? ENEMY_SPEED : -ENEMY_SPEED,
+                    vy: 0,
+                    direction: Math.floor(Math.random() * 4)
+                });
+            });
+        }
+        
+        // Initialize powerups
+        function initPowerups() {
+            powerups = [];
+            // Add some powerups behind breakable walls
+            for (let row = 1; row < ROWS - 1; row++) {
+                for (let col = 1; col < COLS - 1; col++) {
+                    if (gameMap[row][col] === BREAKABLE && Math.random() < 0.15) {
+                        const type = Math.random() < 0.5 ? 'bomb' : 'range';
+                        powerups.push({
+                            x: col * TILE_SIZE + 20,
+                            y: row * TILE_SIZE + 20,
+                            width: 25,
+                            height: 25,
+                            type: type
+                        });
+                    }
+                }
+            }
+        }
+        
+        // Draw functions
+        function drawMap() {
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const x = col * TILE_SIZE;
+                    const y = row * TILE_SIZE;
+                    
+                    if (gameMap[row][col] === WALL) {
+                        // Fixed wall
+                        ctx.fillStyle = '#444';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#333';
+                        ctx.fillRect(x + 5, y + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        ctx.strokeStyle = '#555';
+                        ctx.strokeRect(x + 5, y + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                    }
+                    else if (gameMap[row][col] === BREAKABLE) {
+                        // Breakable wall
+                        ctx.fillStyle = '#8B4513';
+                        ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                        ctx.fillStyle = '#A0522D';
+                        ctx.fillRect(x + 5, y + 5, TILE_SIZE - 15, TILE_SIZE - 15);
+                    }
+                    else {
+                        // Floor
+                        ctx.fillStyle = '#2d5a27';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = '#1e4d1a';
+                        ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+        }
+        
+        function drawPlayer() {
+            const x = player.x + 10;
+            const y = player.y + 10;
+            const size = 45;
+            
+            // Body
+            ctx.fillStyle = '#4a90d9';
+            ctx.beginPath();
+            ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Face
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(x + size/2 - 8, y + size/2 - 5, 5, 0, Math.PI * 2);
+            ctx.arc(x + size/2 + 8, y + size/2 - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Eyes
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(x + size/2 - 8, y + size/2 - 5, 2, 0, Math.PI * 2);
+            ctx.arc(x + size/2 + 8, y + size/2 - 5, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Smile
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x + size/2, y + size/2 + 5, 10, 0, Math.PI);
+            ctx.stroke();
+        }
+        
+        function drawEnemies() {
+            enemies.forEach(enemy => {
+                const x = enemy.x + 10;
+                const y = enemy.y + 10;
+                
+                // Body
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(x + 22.5, y + 22.5, 22, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Angry eyes
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(x + 15, y + 18, 6, 0, Math.PI * 2);
+                ctx.arc(x + 30, y + 18, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(x + 15, y + 18, 3, 0, Math.PI * 2);
+                ctx.arc(x + 30, y + 18, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Eyebrows
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x + 10, y + 12);
+                ctx.lineTo(x + 20, y + 15);
+                ctx.moveTo(x + 35, y + 12);
+                ctx.lineTo(x + 25, y + 15);
+                ctx.stroke();
+            });
+        }
+        
+        function drawBombs() {
+            bombs.forEach(bomb => {
+                const x = bomb.col * TILE_SIZE + TILE_SIZE/2;
+                const y = bomb.row * TILE_SIZE + TILE_SIZE/2;
+                const progress = (Date.now() - bomb.startTime) / BOMB_TIMER;
+                const size = 25 + progress * 5;
+                
+                // Bomb body
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(x, y + 5, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Shine
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.arc(x - 5, y, size * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Fuse
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, y - size + 5);
+                ctx.lineTo(x + 10, y - size - 10);
+                ctx.stroke();
+                
+                // Spark
+                const sparkSize = 3 + Math.random() * 4;
+                ctx.fillStyle = `hsl(${30 - progress * 30}, 100%, 50%)`;
+                ctx.beginPath();
+                ctx.arc(x + 10, y - size - 10, sparkSize, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        function drawExplosions() {
+            explosions.forEach(exp => {
+                const progress = (Date.now() - exp.startTime) / EXPLOSION_DURATION;
+                const alpha = 1 - progress;
+                
+                ctx.fillStyle = `rgba(255, ${Math.floor(100 + Math.random() * 100)}, 0, ${alpha})`;
+                
+                exp.tiles.forEach(tile => {
+                    const x = tile.col * TILE_SIZE;
+                    const y = tile.row * TILE_SIZE;
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                });
+            });
+        }
+        
+        function drawPowerups() {
+            powerups.forEach(pu => {
+                const x = pu.x + pu.width/2;
+                const y = pu.y + pu.height/2;
+                
+                // Glow
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, 20);
+                gradient.addColorStop(0, pu.type === 'bomb' ? 'rgba(255, 100, 0, 0.8)' : 'rgba(0, 200, 255, 0.8)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Icon
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(pu.type === 'bomb' ? '💣' : '💥', x, y);
+            });
+        }
+        
+        // Collision detection
+        function checkCollision(x, y, width, height) {
+            // Check map tiles
+            const left = Math.floor(x / TILE_SIZE);
+            const right = Math.floor((x + width) / TILE_SIZE);
+            const top = Math.floor(y / TILE_SIZE);
+            const bottom = Math.floor((y + height) / TILE_SIZE);
+            
+            for (let row = top; row <= bottom; row++) {
+                for (let col = left; col <= right; col++) {
+                    if (gameMap[row] && gameMap[row][col] > 0) {
+                        return true;
+                    }
+                }
+            }
+            
+            // Check bombs
+            for (const bomb of bombs) {
+                const bx = bomb.col * TILE_SIZE;
+                const by = bomb.row * TILE_SIZE;
+                if (x < bx + TILE_SIZE && x + width > bx && y < by + TILE_SIZE && y + height > by) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+        
+        function checkEnemyCollision(x, y, width, height) {
+            for (const enemy of enemies) {
+                if (x < enemy.x + enemy.width && x + width > enemy.x &&
+                    y < enemy.y + enemy.height && y + height > enemy.y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        function checkExplosionCollision(x, y, width, height) {
+            for (const exp of explosions) {
+                for (const tile of exp.tiles) {
+                    const tx = tile.col * TILE_SIZE;
+                    const ty = tile.row * TILE_SIZE;
+                    if (x < tx + TILE_SIZE && x + width > tx && y < ty + TILE_SIZE && y + height > ty) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        
+        function checkPowerupCollision(x, y, width, height) {
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const pu = powerups[i];
+                if (x < pu.x + pu.width && x + width > pu.x && y < pu.y + pu.height && y + height > pu.y) {
+                    // Collect powerup
+                    if (pu.type === 'bomb') {
+                        maxBombs++;
+                    } else {
+                        bombRange++;
+                    }
+                    score += 100;
+                    powerups.splice(i, 1);
+                    updateUI();
+                }
+            }
+        }
+        
+        // Update functions
+        function updatePlayer() {
+            let newX = player.x + player.vx;
+            let newY = player.y + player.vy;
+            
+            // Horizontal movement
+            if (!checkCollision(newX, player.y, player.width, player.height)) {
+                player.x = newX;
+            } else {
+                // Try to align with grid
+                player.x = Math.round(player.x / 5) * 5;
+            }
+            
+            // Vertical movement
+            if (!checkCollision(player.x, newY, player.width, player.height)) {
+                player.y = newY;
+            } else {
+                player.y = Math.round(player.y / 5) * 5;
+            }
+            
+            // Keep in bounds
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+            
+            // Check enemy collision
+            if (checkEnemyCollision(player.x, player.y, player.width, player.height) ||
+                checkExplosionCollision(player.x, player.y, player.width, player.height)) {
+                playerDie();
+            }
+            
+            // Check powerup collision
+            checkPowerupCollision(player.x, player.y, player.width, player.height);
+        }
+        
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                let newX = enemy.x + enemy.vx;
+                let newY = enemy.y + enemy.vy;
+                
+                // Check wall collision
+                if (checkCollision(newX, enemy.y, enemy.width, enemy.height) ||
+                    checkCollision(newX, enemy.y + 5, enemy.width, enemy.height - 10)) {
+                    // Change direction
+                    enemy.direction = Math.floor(Math.random() * 4);
+                    setEnemyVelocity(enemy);
+                } else {
+                    enemy.x = newX;
+                }
+                
+                if (checkCollision(enemy.x, newY, enemy.width, enemy.height) ||
+                    checkCollision(enemy.x + 5, newY, enemy.width - 10, enemy.height)) {
+                    enemy.direction = Math.floor(Math.random() * 4);
+                    setEnemyVelocity(enemy);
+                } else {
+                    enemy.y = newY;
+                }
+                
+                // Check player collision
+                if (checkEnemyCollision(player.x, player.y, player.width, player.height)) {
+                    playerDie();
+                }
+                
+                // Random direction change
+                if (Math.random() < 0.01) {
+                    enemy.direction = Math.floor(Math.random() * 4);
+                    setEnemyVelocity(enemy);
+                }
+            });
+        }
+        
+        function setEnemyVelocity(enemy) {
+            switch(enemy.direction) {
+                case 0: enemy.vx = ENEMY_SPEED; enemy.vy = 0; break;
+                case 1: enemy.vx = -ENEMY_SPEED; enemy.vy = 0; break;
+                case 2: enemy.vx = 0; enemy.vy = ENEMY_SPEED; break;
+                case 3: enemy.vx = 0; enemy.vy = -ENEMY_SPEED; break;
+            }
+        }
+        
+        function updateBombs() {
+            const now = Date.now();
+            bombs = bombs.filter(bomb => {
+                if (now - bomb.startTime >= BOMB_TIMER) {
+                    explodeBomb(bomb);
+                    return false;
+                }
+                return true;
+            });
+        }
+        
+        function explodeBomb(bomb) {
+            const tiles = [{col: bomb.row, row: bomb.row}];
+            const centerCol = bomb.col;
+            const centerRow = bomb.row;
+            
+            // Get explosion tiles
+            const directions = [
+                {dx: 0, dy: 0},
+                {dx: 1, dy: 0},
+                {dx: -1, dy: 0},
+                {dx: 0, dy: 1},
+                {dx: 0, dy: -1}
+            ];
+            
+            const expTiles = [];
+            
+            directions.forEach(dir => {
+                for (let i = 0; i <= bombRange; i++) {
+                    if (i === 0 && (dir.dx !== 0 || dir.dy !== 0)) continue;
+                    
+                    const col = centerCol + dir.dx * i;
+                    const row = centerRow + dir.dy * i;
+                    
+                    if (row < 0 || row >= ROWS || col < 0 || col >= COLS) break;
+                    
+                    if (gameMap[row][col] === WALL) break;
+                    
+                    expTiles.push({col, row});
+                    
+                    if (gameMap[row][col] === BREAKABLE) {
+                        gameMap[row][col] = 0;
+                        score += 50;
+                        
+                        // Chance to spawn powerup
+                        if (Math.random() < 0.3) {
+                            const type = Math.random() < 0.5 ? 'bomb' : 'range';
+                            powerups.push({
+                                x: col * TILE_SIZE + 20,
+                                y: row * TILE_SIZE + 20,
+                                width: 25,
+                                height: 25,
+                                type: type
+                            });
+                        }
+                        break;
+                    }
+                }
+            });
+            
+            // Create explosion
+            explosions.push({
+                tiles: expTiles,
+                startTime: Date.now()
+            });
+            
+            currentBombs--;
+            
+            // Check enemy kills
+            enemies = enemies.filter(enemy => {
+                for (const tile of expTiles) {
+                    const ex = tile.col * TILE_SIZE;
+                    const ey = tile.row * TILE_SIZE;
+                    if (enemy.x < ex + TILE_SIZE && enemy.x + enemy.width > ex &&
+                        enemy.y < ey + TILE_SIZE && enemy.y + enemy.height > ey) {
+                        score += 200;
+                        return false;
+                    }
+                }
+                return true;
+            });
+            
+            updateUI();
+            
+            // Check win
+            if (enemies.length === 0) {
+                gameWin();
+            }
+        }
+        
+        function updateExplosions() {
+            explosions = explosions.filter(exp => {
+                return Date.now() - exp.startTime < EXPLOSION_DURATION;
+            });
+        }
+        
+        function playerDie() {
+            lives--;
+            updateUI();
+            
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                // Reset player position
+                player.x = TILE_SIZE;
+                player.y = TILE_SIZE;
+            }
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'flex';
+        }
+        
+        function gameWin() {
+            gameRunning = false;
+            score += 1000;
+            updateUI();
+            document.getElementById('winScreen').style.display = 'flex';
+        }
+        
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('bombCount').textContent = maxBombs;
+            document.getElementById('enemies').textContent = enemies.length;
+        }
+        
+        // Input handling
+        const keys = {};
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            
+            if (e.code === 'Space' && gameRunning) {
+                placeBomb();
+            }
+            
+            // Prevent scrolling
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        function handleInput() {
+            player.vx = 0;
+            player.vy = 0;
+            
+            if (keys['ArrowLeft'] || keys['KeyA']) player.vx = -player.speed;
+            if (keys['ArrowRight'] || keys['KeyD']) player.vx = player.speed;
+            if (keys['ArrowUp'] || keys['KeyW']) player.vy = -player.speed;
+            if (keys['ArrowDown'] || keys['KeyS']) player.vy = player.speed;
+        }
+        
+        function placeBomb() {
+            if (currentBombs >= maxBombs) return;
+            
+            const col = Math.floor((player.x + player.width/2) / TILE_SIZE);
+            const row = Math.floor((player.y + player.height/2) / TILE_SIZE);
+            
+            // Check if bomb already exists
+            for (const bomb of bombs) {
+                if (bomb.col === col && bomb.row === row) return;
+            }
+            
+            bombs.push({
+                col: col,
+                row: row,
+                startTime: Date.now()
+            });
+            currentBombs++;
+        }
+        
+        // Game loop
+        function gameLoop() {
+            if (gameRunning) {
+                handleInput();
+                updatePlayer();
+                updateEnemies();
+                updateBombs();
+                updateExplosions();
+            }
+            
+            // Draw
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawMap();
+            drawPowerups();
+            drawBombs();
+            drawExplosions();
+            drawPlayer();
+            drawEnemies();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            restartGame();
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('winScreen').style.display = 'none';
+            
+            score = 0;
+            lives = 3;
+            maxBombs = 1;
+            bombRange = 2;
+            currentBombs = 0;
+            bombs = [];
+            explosions = [];
+            powerups = [];
+            
+            initMap();
+            initEnemies();
+            initPowerups();
+            
+            player.x = TILE_SIZE;
+            player.y = TILE_SIZE;
+            
+            updateUI();
+            gameRunning = true;
+        }
+        
+        // Initialize
+        initMap();
+        initEnemies();
+        initPowerups();
+        updateUI();
+        gameLoop();
+    </script>
+</body>
+</html>
